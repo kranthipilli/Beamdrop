@@ -1,0 +1,283 @@
+Build an Android-only file sharing application using FlutterFlow + custom native Android code that delivers a premium NFC sharing experience inspired by NameDrop on iPhone, while matching the speed and reliability of Nearby Share.
+
+The app must enable instant NFC-based discovery, a visual preview screen, and one-tap confirmation, followed by ultra-fast peer-to-peer file transfer — fully offline.
+
+Inspired by:
+
+NameDrop by Apple
+
+Nearby Share by Google
+
+🎯 Core Experience (CRITICAL)
+
+NFC must behave like NameDrop — not just pairing.
+
+NameDrop-Style Flow (Exact Behavior)
+
+Two Android devices are brought close (NFC)
+
+Phones vibrate + screen lights up
+
+A full-screen animated “connection card” UI appears
+
+Both users see:
+
+Device name
+
+Profile avatar / icon
+
+What will be shared
+
+Users confirm or cancel
+
+After confirmation → instant high-speed transfer begins
+
+❌ No background-only NFC
+✅ Always visual, intentional, and user-approved
+
+🧲 NFC FEATURE REQUIREMENTS (Very Important)
+NFC Interaction Model
+
+NFC is used for:
+
+Secure handshake
+
+Exchange of:
+
+Device ID
+
+Ephemeral session key
+
+Transfer metadata
+
+NFC does NOT transfer files
+
+NFC triggers UI + connection setup only
+
+Visual NFC Experience
+
+Full-screen animated UI:
+
+Pulsing glow
+
+Device avatars moving toward each other
+
+Gradient background
+
+Haptic feedback on detection
+
+Sound cue (optional)
+
+Confirmation Logic
+
+Both users must tap “Accept”
+
+Auto-cancel if:
+
+Device moves away
+
+Screen locks
+
+User presses back
+
+📁 File Sharing Capabilities
+
+Share:
+
+Images
+
+Videos
+
+Documents
+
+PDFs
+
+APKs (optional)
+
+Multi-file batch support
+
+Large file support (1GB+)
+
+Resume transfer on temporary disconnect
+
+⚡ Transfer Technology Stack
+Purpose	Technology
+Initial contact	NFC
+Discovery fallback	Bluetooth LE
+Primary transfer	Wi-Fi Direct
+Backup transfer	Local hotspot
+Security	AES-256 session encryption
+
+NFC = gesture
+Wi-Fi Direct = speed
+
+🧠 FlutterFlow + Native Architecture
+FlutterFlow Responsibilities
+
+UI screens
+
+Animations
+
+App state
+
+Permission flow
+
+Transfer progress UI
+
+Native Android (Kotlin) Responsibilities
+
+NFC foreground dispatch
+
+Session key exchange
+
+Wi-Fi Direct connection
+
+Background transfer service
+
+Platform Channels to FlutterFlow
+
+📲 Screens & UI Structure
+
+Idle Screen
+
+“Bring phones together to share”
+
+Animated NFC ripple
+
+NFC Detected Screen
+
+Full-screen NameDrop-style animation
+
+Device avatar + name
+
+Haptic feedback
+
+Preview & Confirm Screen
+
+File preview (count, size)
+
+Accept / Cancel buttons
+
+Transfer Screen
+
+Live speed
+
+Progress ring
+
+Remaining time
+
+Success Screen
+
+Subtle celebration animation
+
+“Files saved successfully”
+
+🔐 Security & Privacy
+
+No auto-accept
+
+Session-based encryption
+
+Temporary device visibility
+
+Session auto-expiry
+
+No background listening when app is closed
+
+📋 Permissions Handling
+
+NFC
+
+Nearby Devices
+
+Bluetooth
+
+Wi-Fi
+
+Storage access
+
+Location (only if required by BLE)
+
+All permissions must be:
+
+Contextual
+
+Clearly explained
+
+Requested only when needed
+
+🚀 Performance Expectations
+
+NFC detection: < 200ms
+
+UI response: Instant
+
+Connection setup: < 1 sec
+
+Transfer speed: Near max Wi-Fi Direct throughput
+
+Zero UI jank
+
+🧪 Testing Scenarios
+
+Different Android brands
+
+Screen locked mid-transfer
+
+Device moved away during NFC
+
+App in background
+
+Permission denied cases
+
+📦 Final Deliverables
+
+FlutterFlow project
+
+Custom Flutter actions
+
+Native Android (Kotlin) NFC + Wi-Fi Direct modules
+
+APK
+
+Technical documentation:
+
+NFC handshake flow
+
+Security model
+
+Transfer protocol
+
+🌱 Optional Enhancements
+
+Profile card customization (like NameDrop)
+
+Share contact info + files
+
+Animated themes
+
+QR fallback
+
+Auto-expiring “share mode”
+
+🔥 Pro Tip (Real-World Constraint)
+
+Android does not support true background NFC UI activation like iOS, so:
+
+App must be in foreground
+
+Use NFC foreground dispatch
+
+UX must guide users clearly (“Keep app open and bring phones together”)
+
+If you want next:
+
+✅ Exact FlutterFlow custom action definitions
+
+✅ Kotlin NFC handshake code
+
+✅ NameDrop-style animation ideas
+
+✅ MVP vs Full Version roadmap
+
+Just tell me 👍
