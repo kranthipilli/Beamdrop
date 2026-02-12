@@ -24,7 +24,7 @@ function RootLayoutNav() {
       screenOptions={{
         headerShown: false,
         animation: "fade",
-        contentStyle: { backgroundColor: "#0A0E1A" },
+        contentStyle: { backgroundColor: "#141218" },
       }}
     >
       <Stack.Screen name="index" />

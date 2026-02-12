@@ -9,9 +9,8 @@ import {
   Alert,
 } from "react-native";
 import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LinearGradient } from "expo-linear-gradient";
 import * as ImagePicker from "expo-image-picker";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
@@ -71,68 +70,71 @@ export default function SelectScreen() {
   };
 
   return (
-    <LinearGradient
-      colors={[Colors.gradient.start, Colors.gradient.mid, Colors.gradient.end]}
-      style={styles.container}
-    >
+    <View style={[styles.container, { backgroundColor: Colors.surfaceDim }]}>
       <View
         style={[
           styles.content,
           {
-            paddingTop: insets.top + webTopInset + 8,
+            paddingTop: insets.top + webTopInset + 4,
             paddingBottom: insets.bottom + webBottomInset + 16,
           },
         ]}
       >
-        <View style={styles.header}>
+        <View style={styles.topBar}>
           <Pressable
             onPress={() => {
               clearFiles();
               router.back();
             }}
             hitSlop={12}
-            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+            style={({ pressed }) => [styles.backBtn, { opacity: pressed ? 0.6 : 1 }]}
           >
-            <Ionicons name="arrow-back" size={24} color={Colors.text} />
+            <Ionicons name="arrow-back" size={22} color={Colors.onSurface} />
           </Pressable>
           <Text style={styles.title}>Select Files</Text>
-          <View style={{ width: 24 }} />
+          <View style={{ width: 40 }} />
         </View>
 
         <View style={styles.pickRow}>
           <Pressable
             onPress={handlePickImages}
             style={({ pressed }) => [
-              styles.pickButton,
-              { opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] },
+              styles.pickCard,
+              { backgroundColor: Colors.primaryContainer, opacity: pressed ? 0.82 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] },
             ]}
           >
-            <View style={[styles.pickIcon, { backgroundColor: "rgba(0, 229, 255, 0.15)" }]}>
-              <Ionicons name="images" size={26} color={Colors.primary} />
+            <View style={[styles.pickIconWrap, { backgroundColor: Colors.primary }]}>
+              <Ionicons name="images" size={24} color={Colors.onPrimary} />
             </View>
-            <Text style={styles.pickLabel}>Photos & Videos</Text>
+            <Text style={[styles.pickLabel, { color: Colors.onPrimaryContainer }]}>Photos & Videos</Text>
           </Pressable>
 
           <Pressable
             onPress={handlePickDocuments}
             style={({ pressed }) => [
-              styles.pickButton,
-              { opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] },
+              styles.pickCard,
+              { backgroundColor: Colors.secondaryContainer, opacity: pressed ? 0.82 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] },
             ]}
           >
-            <View style={[styles.pickIcon, { backgroundColor: "rgba(124, 77, 255, 0.15)" }]}>
-              <Ionicons name="document-text" size={26} color={Colors.accent} />
+            <View style={[styles.pickIconWrap, { backgroundColor: Colors.secondary }]}>
+              <MaterialCommunityIcons name="file-document-outline" size={24} color={Colors.onSecondary} />
             </View>
-            <Text style={styles.pickLabel}>Documents</Text>
+            <Text style={[styles.pickLabel, { color: Colors.onSecondaryContainer }]}>Documents</Text>
           </Pressable>
         </View>
 
         {selectedFiles.length > 0 && (
-          <View style={styles.summaryBar}>
-            <Text style={styles.summaryText}>
-              {selectedFiles.length} file{selectedFiles.length !== 1 ? "s" : ""} selected
-            </Text>
-            <Text style={styles.summarySize}>{formatFileSize(totalSize)}</Text>
+          <View style={styles.chipRow}>
+            <View style={styles.chip}>
+              <Ionicons name="layers-outline" size={16} color={Colors.onSurfaceVariant} />
+              <Text style={styles.chipText}>
+                {selectedFiles.length} file{selectedFiles.length !== 1 ? "s" : ""}
+              </Text>
+            </View>
+            <View style={styles.chip}>
+              <Ionicons name="analytics-outline" size={16} color={Colors.primary} />
+              <Text style={[styles.chipText, { color: Colors.primary }]}>{formatFileSize(totalSize)}</Text>
+            </View>
           </View>
         )}
 
@@ -147,10 +149,12 @@ export default function SelectScreen() {
           scrollEnabled={selectedFiles.length > 0}
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Ionicons name="cloud-upload-outline" size={48} color={Colors.textMuted} />
+              <View style={styles.emptyIconWrap}>
+                <Ionicons name="cloud-upload-outline" size={40} color={Colors.onSurfaceVariant} />
+              </View>
               <Text style={styles.emptyTitle}>No files selected</Text>
               <Text style={styles.emptyDesc}>
-                Choose photos, videos, or documents to share
+                Pick photos, videos, or documents to share
               </Text>
             </View>
           }
@@ -160,10 +164,11 @@ export default function SelectScreen() {
           title="Continue"
           onPress={handleContinue}
           disabled={selectedFiles.length === 0}
-          icon={<Ionicons name="arrow-forward" size={20} color={Colors.background} />}
+          variant="filled"
+          icon={<Ionicons name="arrow-forward" size={20} color={Colors.onPrimary} />}
         />
       </View>
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -175,16 +180,24 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 20,
   },
-  header: {
+  topBar: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 12,
+    paddingVertical: 10,
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Colors.surfaceContainerHigh,
+    alignItems: "center",
+    justifyContent: "center",
   },
   title: {
     fontFamily: "SpaceGrotesk_600SemiBold",
     fontSize: 18,
-    color: Colors.text,
+    color: Colors.onSurface,
   },
   pickRow: {
     flexDirection: "row",
@@ -192,44 +205,42 @@ const styles = StyleSheet.create({
     marginTop: 16,
     marginBottom: 20,
   },
-  pickButton: {
+  pickCard: {
     flex: 1,
-    backgroundColor: Colors.surface,
-    borderRadius: 16,
+    borderRadius: 24,
     padding: 18,
     alignItems: "center",
-    borderWidth: 1,
-    borderColor: Colors.border,
+    gap: 10,
   },
-  pickIcon: {
-    width: 52,
-    height: 52,
+  pickIconWrap: {
+    width: 48,
+    height: 48,
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 10,
   },
   pickLabel: {
     fontFamily: "SpaceGrotesk_500Medium",
     fontSize: 13,
-    color: Colors.text,
   },
-  summaryBar: {
+  chipRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    gap: 8,
+    marginBottom: 14,
+  },
+  chip: {
+    flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 10,
-    paddingHorizontal: 4,
+    gap: 6,
+    backgroundColor: Colors.surfaceContainerHigh,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
   },
-  summaryText: {
+  chipText: {
     fontFamily: "SpaceGrotesk_500Medium",
-    fontSize: 14,
-    color: Colors.text,
-  },
-  summarySize: {
-    fontFamily: "SpaceGrotesk_400Regular",
     fontSize: 13,
-    color: Colors.primary,
+    color: Colors.onSurfaceVariant,
   },
   list: {
     flexGrow: 1,
@@ -242,15 +253,24 @@ const styles = StyleSheet.create({
     paddingTop: 60,
     gap: 8,
   },
+  emptyIconWrap: {
+    width: 72,
+    height: 72,
+    borderRadius: 24,
+    backgroundColor: Colors.surfaceContainerHigh,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
   emptyTitle: {
     fontFamily: "SpaceGrotesk_500Medium",
     fontSize: 16,
-    color: Colors.textSecondary,
+    color: Colors.onSurfaceVariant,
   },
   emptyDesc: {
     fontFamily: "SpaceGrotesk_400Regular",
     fontSize: 13,
-    color: Colors.textMuted,
+    color: Colors.outline,
     textAlign: "center",
     maxWidth: 220,
   },

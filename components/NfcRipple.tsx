@@ -1,15 +1,5 @@
-import React, { useEffect } from "react";
-import { View, StyleSheet } from "react-native";
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withRepeat,
-  withTiming,
-  withDelay,
-  withSequence,
-  Easing,
-  interpolate,
-} from "react-native-reanimated";
+import React, { useEffect, useRef } from "react";
+import { View, StyleSheet, Animated, Easing } from "react-native";
 import Colors from "@/constants/colors";
 
 interface NfcRippleProps {
@@ -19,27 +9,26 @@ interface NfcRippleProps {
 }
 
 function RippleRing({ index, size, color, rings }: { index: number; size: number; color: string; rings: number }) {
-  const progress = useSharedValue(0);
+  const progress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    progress.value = withDelay(
-      index * 600,
-      withRepeat(
-        withTiming(1, { duration: rings * 600, easing: Easing.out(Easing.ease) }),
-        -1,
-        false
-      )
-    );
+    const delay = index * 550;
+    const duration = rings * 550;
+    const timer = setTimeout(() => {
+      Animated.loop(
+        Animated.timing(progress, {
+          toValue: 1,
+          duration,
+          easing: Easing.out(Easing.ease),
+          useNativeDriver: false,
+        })
+      ).start();
+    }, delay);
+    return () => clearTimeout(timer);
   }, []);
 
-  const animatedStyle = useAnimatedStyle(() => {
-    const scale = interpolate(progress.value, [0, 1], [0.3, 1]);
-    const opacity = interpolate(progress.value, [0, 0.3, 1], [0.6, 0.4, 0]);
-    return {
-      transform: [{ scale }],
-      opacity,
-    };
-  });
+  const scale = progress.interpolate({ inputRange: [0, 1], outputRange: [0.25, 1] });
+  const opacity = progress.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0.5, 0.35, 0] });
 
   return (
     <Animated.View
@@ -50,8 +39,10 @@ function RippleRing({ index, size, color, rings }: { index: number; size: number
           height: size,
           borderRadius: size / 2,
           borderColor: color,
+          borderWidth: 1.5,
+          opacity,
+          transform: [{ scale }],
         },
-        animatedStyle,
       ]}
     />
   );
@@ -67,10 +58,10 @@ export function NfcRipple({ size = 280, color = Colors.primary, rings = 4 }: Nfc
         style={[
           styles.centerDot,
           {
-            width: size * 0.15,
-            height: size * 0.15,
-            borderRadius: size * 0.075,
-            backgroundColor: color,
+            width: size * 0.18,
+            height: size * 0.18,
+            borderRadius: size * 0.09,
+            backgroundColor: Colors.primaryContainer,
           },
         ]}
       />
@@ -85,14 +76,8 @@ const styles = StyleSheet.create({
   },
   ring: {
     position: "absolute",
-    borderWidth: 2,
   },
   centerDot: {
     position: "absolute",
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.8,
-    shadowRadius: 20,
-    elevation: 10,
   },
 });

@@ -1,24 +1,15 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import {
   View,
   Text,
   StyleSheet,
   Pressable,
   Platform,
+  Animated as RNAnimated,
 } from "react-native";
 import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withRepeat,
-  withTiming,
-  withSequence,
-  Easing,
-  interpolate,
-} from "react-native-reanimated";
-import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { NfcRipple } from "@/components/NfcRipple";
@@ -27,39 +18,36 @@ import { useTransfer } from "@/context/TransferContext";
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { transferHistory } = useTransfer();
-  const breathe = useSharedValue(0);
-  const textPulse = useSharedValue(0);
+
+  const breatheAnim = useRef(new RNAnimated.Value(0)).current;
+  const textAnim = useRef(new RNAnimated.Value(0)).current;
 
   const webTopInset = Platform.OS === "web" ? 67 : 0;
   const webBottomInset = Platform.OS === "web" ? 34 : 0;
 
   useEffect(() => {
-    breathe.value = withRepeat(
-      withSequence(
-        withTiming(1, { duration: 2000, easing: Easing.inOut(Easing.ease) }),
-        withTiming(0, { duration: 2000, easing: Easing.inOut(Easing.ease) })
-      ),
-      -1,
-      false
-    );
-    textPulse.value = withRepeat(
-      withSequence(
-        withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.ease) }),
-        withTiming(0, { duration: 1500, easing: Easing.inOut(Easing.ease) })
-      ),
-      -1,
-      false
-    );
+    RNAnimated.loop(
+      RNAnimated.sequence([
+        RNAnimated.timing(breatheAnim, { toValue: 1, duration: 2200, useNativeDriver: false }),
+        RNAnimated.timing(breatheAnim, { toValue: 0, duration: 2200, useNativeDriver: false }),
+      ])
+    ).start();
+    RNAnimated.loop(
+      RNAnimated.sequence([
+        RNAnimated.timing(textAnim, { toValue: 1, duration: 1600, useNativeDriver: false }),
+        RNAnimated.timing(textAnim, { toValue: 0, duration: 1600, useNativeDriver: false }),
+      ])
+    ).start();
   }, []);
 
-  const glowStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(breathe.value, [0, 1], [0.15, 0.35]),
-    transform: [{ scale: interpolate(breathe.value, [0, 1], [0.95, 1.05]) }],
-  }));
+  const glowStyle = {
+    opacity: breatheAnim.interpolate({ inputRange: [0, 1], outputRange: [0.06, 0.18] }),
+    transform: [{ scale: breatheAnim.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1.08] }) }],
+  };
 
-  const textStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(textPulse.value, [0, 1], [0.5, 0.9]),
-  }));
+  const textStyle = {
+    opacity: textAnim.interpolate({ inputRange: [0, 1], outputRange: [0.55, 0.95] }),
+  };
 
   const handleSend = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -72,23 +60,20 @@ export default function HomeScreen() {
   };
 
   return (
-    <LinearGradient
-      colors={[Colors.gradient.start, Colors.gradient.mid, Colors.gradient.end]}
-      style={styles.container}
-    >
+    <View style={[styles.container, { backgroundColor: Colors.surfaceDim }]}>
       <View
         style={[
           styles.content,
           {
-            paddingTop: insets.top + webTopInset + 16,
-            paddingBottom: insets.bottom + webBottomInset + 16,
+            paddingTop: insets.top + webTopInset + 12,
+            paddingBottom: insets.bottom + webBottomInset + 20,
           },
         ]}
       >
-        <View style={styles.header}>
-          <View>
+        <View style={styles.topBar}>
+          <View style={styles.titleRow}>
+            <MaterialCommunityIcons name="nfc" size={28} color={Colors.primary} />
             <Text style={styles.logo}>BeamDrop</Text>
-            <Text style={styles.subtitle}>Instant file sharing</Text>
           </View>
           <Pressable
             onPress={() => {
@@ -96,70 +81,72 @@ export default function HomeScreen() {
               router.push("/history");
             }}
             style={({ pressed }) => [
-              styles.historyButton,
-              { opacity: pressed ? 0.6 : 1 },
+              styles.iconBtn,
+              { backgroundColor: Colors.surfaceContainerHigh, opacity: pressed ? 0.7 : 1 },
             ]}
-            hitSlop={12}
+            hitSlop={8}
           >
-            <Ionicons name="time-outline" size={24} color={Colors.textSecondary} />
+            <Ionicons name="time-outline" size={22} color={Colors.onSurfaceVariant} />
             {transferHistory.length > 0 && (
               <View style={styles.badge}>
-                <Text style={styles.badgeText}>{transferHistory.length}</Text>
+                <Text style={styles.badgeText}>{Math.min(transferHistory.length, 99)}</Text>
               </View>
             )}
           </Pressable>
         </View>
 
         <View style={styles.center}>
-          <Animated.View style={[styles.glowCircle, glowStyle]} />
-          <NfcRipple size={260} />
-          <View style={styles.nfcIcon}>
-            <Ionicons name="wifi" size={40} color={Colors.primary} />
+          <RNAnimated.View style={[styles.glowCircle, glowStyle]} />
+          <NfcRipple size={250} color={Colors.primary} rings={4} />
+          <View style={styles.nfcCenter}>
+            <MaterialCommunityIcons name="nfc-variant" size={38} color={Colors.onPrimaryContainer} />
           </View>
         </View>
 
         <View style={styles.bottom}>
-          <Animated.Text style={[styles.instruction, textStyle]}>
-            Share files instantly
-          </Animated.Text>
+          <RNAnimated.Text style={[styles.instruction, textStyle]}>
+            Tap to share
+          </RNAnimated.Text>
           <Text style={styles.instructionSub}>
-            Select files to send or start receiving
+            Select files to send, or start receiving nearby
           </Text>
 
           <View style={styles.actions}>
             <Pressable
               onPress={handleSend}
               style={({ pressed }) => [
-                styles.actionButton,
-                styles.sendButton,
-                { opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
+                styles.actionCard,
+                { backgroundColor: Colors.primaryContainer, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
               ]}
             >
-              <View style={styles.actionIcon}>
-                <Ionicons name="arrow-up" size={24} color={Colors.background} />
+              <View style={styles.actionIconWrap}>
+                <Ionicons name="arrow-up" size={22} color={Colors.onPrimary} />
               </View>
-              <Text style={styles.actionLabel}>Send</Text>
-              <Text style={styles.actionDesc}>Choose files</Text>
+              <View style={styles.actionTextWrap}>
+                <Text style={[styles.actionLabel, { color: Colors.onPrimaryContainer }]}>Send</Text>
+                <Text style={[styles.actionDesc, { color: Colors.onPrimaryContainer, opacity: 0.7 }]}>Choose files</Text>
+              </View>
             </Pressable>
 
             <Pressable
               onPress={handleReceive}
               style={({ pressed }) => [
-                styles.actionButton,
-                styles.receiveButton,
-                { opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
+                styles.actionCard,
+                { backgroundColor: Colors.tertiaryContainer, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
               ]}
             >
-              <View style={[styles.actionIcon, { backgroundColor: Colors.accent }]}>
-                <Ionicons name="arrow-down" size={24} color={Colors.text} />
+              <View style={[styles.actionIconWrap, { backgroundColor: Colors.tertiary }]}>
+                <Ionicons name="arrow-down" size={22} color={Colors.onTertiary} />
               </View>
-              <Text style={styles.actionLabel}>Receive</Text>
-              <Text style={styles.actionDesc}>Ready to accept</Text>
+              <View style={styles.actionTextWrap}>
+                <Text style={[styles.actionLabel, { color: Colors.onTertiaryContainer }]}>Receive</Text>
+                <Text style={[styles.actionDesc, { color: Colors.onTertiaryContainer, opacity: 0.7 }]}>Ready to accept</Text>
+              </View>
             </Pressable>
           </View>
         </View>
       </View>
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -169,47 +156,48 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    paddingHorizontal: 24,
+    paddingHorizontal: 20,
   },
-  header: {
+  topBar: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    marginBottom: 4,
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
   },
   logo: {
     fontFamily: "SpaceGrotesk_700Bold",
-    fontSize: 28,
-    color: Colors.text,
-    letterSpacing: -0.5,
+    fontSize: 24,
+    color: Colors.onSurface,
+    letterSpacing: -0.3,
   },
-  subtitle: {
-    fontFamily: "SpaceGrotesk_400Regular",
-    fontSize: 13,
-    color: Colors.textSecondary,
-    marginTop: 2,
-  },
-  historyButton: {
+  iconBtn: {
     width: 44,
     height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
   },
   badge: {
     position: "absolute",
     top: 4,
-    right: 2,
-    backgroundColor: Colors.primary,
-    borderRadius: 10,
-    minWidth: 18,
-    height: 18,
+    right: 4,
+    backgroundColor: Colors.tertiary,
+    borderRadius: 8,
+    minWidth: 16,
+    height: 16,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 4,
+    paddingHorizontal: 3,
   },
   badgeText: {
     fontFamily: "SpaceGrotesk_600SemiBold",
-    fontSize: 10,
-    color: Colors.background,
+    fontSize: 9,
+    color: Colors.onTertiary,
   },
   center: {
     flex: 1,
@@ -221,72 +209,64 @@ const styles = StyleSheet.create({
     width: 320,
     height: 320,
     borderRadius: 160,
-    backgroundColor: Colors.nfcGlow,
+    backgroundColor: Colors.primaryContainer,
   },
-  nfcIcon: {
+  nfcCenter: {
     position: "absolute",
-    transform: [{ rotate: "45deg" }],
+    width: 56,
+    height: 56,
+    borderRadius: 20,
+    backgroundColor: Colors.primaryContainer,
+    alignItems: "center",
+    justifyContent: "center",
   },
   bottom: {
     alignItems: "center",
-    paddingBottom: 12,
+    paddingBottom: 8,
   },
   instruction: {
-    fontFamily: "SpaceGrotesk_600SemiBold",
-    fontSize: 20,
-    color: Colors.text,
+    fontFamily: "SpaceGrotesk_700Bold",
+    fontSize: 22,
+    color: Colors.onSurface,
     textAlign: "center",
   },
   instructionSub: {
     fontFamily: "SpaceGrotesk_400Regular",
     fontSize: 14,
-    color: Colors.textSecondary,
+    color: Colors.onSurfaceVariant,
     textAlign: "center",
     marginTop: 6,
-    marginBottom: 28,
+    marginBottom: 24,
   },
   actions: {
     flexDirection: "row",
-    gap: 14,
+    gap: 12,
     width: "100%",
   },
-  actionButton: {
+  actionCard: {
     flex: 1,
-    borderRadius: 20,
+    borderRadius: 28,
     padding: 20,
-    alignItems: "center",
+    alignItems: "flex-start",
+    gap: 14,
   },
-  sendButton: {
+  actionIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 16,
     backgroundColor: Colors.primary,
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 16,
-    elevation: 8,
-  },
-  receiveButton: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  actionIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: "rgba(0,0,0,0.2)",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 10,
+  },
+  actionTextWrap: {
+    gap: 2,
   },
   actionLabel: {
     fontFamily: "SpaceGrotesk_700Bold",
-    fontSize: 18,
-    color: Colors.text,
-    marginBottom: 2,
+    fontSize: 17,
   },
   actionDesc: {
     fontFamily: "SpaceGrotesk_400Regular",
     fontSize: 12,
-    color: "rgba(255,255,255,0.6)",
   },
 });

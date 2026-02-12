@@ -18,9 +18,9 @@ interface ProgressRingProps {
 export function ProgressRing({
   progress,
   size = 200,
-  strokeWidth = 6,
+  strokeWidth = 8,
   color = Colors.primary,
-  bgColor = Colors.surfaceLight,
+  bgColor = Colors.outlineVariant,
   children,
 }: ProgressRingProps) {
   const radius = (size - strokeWidth) / 2;
@@ -41,6 +41,7 @@ export function ProgressRing({
           stroke={bgColor}
           strokeWidth={strokeWidth}
           fill="none"
+          opacity={0.3}
         />
         <AnimatedCircle
           cx={center}

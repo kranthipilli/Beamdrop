@@ -22,8 +22,8 @@ export function FileCard({ file, onRemove, showRemove = true }: FileCardProps) {
         <View style={styles.iconContainer}>
           <Ionicons
             name={getFileIcon(file.type || "") as any}
-            size={24}
-            color={Colors.primary}
+            size={22}
+            color={Colors.onPrimaryContainer}
           />
         </View>
       )}
@@ -34,8 +34,12 @@ export function FileCard({ file, onRemove, showRemove = true }: FileCardProps) {
         <Text style={styles.size}>{formatFileSize(file.size)}</Text>
       </View>
       {showRemove && onRemove && (
-        <Pressable onPress={onRemove} hitSlop={12}>
-          <Ionicons name="close-circle" size={22} color={Colors.textMuted} />
+        <Pressable
+          onPress={onRemove}
+          hitSlop={12}
+          style={({ pressed }) => [styles.removeBtn, { opacity: pressed ? 0.6 : 1 }]}
+        >
+          <Ionicons name="close" size={18} color={Colors.onSurfaceVariant} />
         </Pressable>
       )}
     </View>
@@ -46,40 +50,46 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.surface,
-    borderRadius: 14,
+    backgroundColor: Colors.surfaceContainerHigh,
+    borderRadius: 20,
     padding: 12,
     marginBottom: 8,
-    borderWidth: 1,
-    borderColor: Colors.border,
   },
   thumbnail: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
-    backgroundColor: Colors.surfaceLight,
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: Colors.surfaceContainerHighest,
   },
   iconContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
-    backgroundColor: Colors.surfaceLight,
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: Colors.primaryContainer,
     alignItems: "center",
     justifyContent: "center",
   },
   info: {
     flex: 1,
-    marginLeft: 12,
+    marginLeft: 14,
   },
   name: {
     fontFamily: "SpaceGrotesk_500Medium",
     fontSize: 14,
-    color: Colors.text,
+    color: Colors.onSurface,
     marginBottom: 2,
   },
   size: {
     fontFamily: "SpaceGrotesk_400Regular",
     fontSize: 12,
-    color: Colors.textSecondary,
+    color: Colors.onSurfaceVariant,
+  },
+  removeBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: Colors.surfaceContainerHighest,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

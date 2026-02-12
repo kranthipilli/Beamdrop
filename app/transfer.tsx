@@ -4,31 +4,22 @@ import {
   Text,
   StyleSheet,
   Platform,
+  Animated,
+  Easing,
 } from "react-native";
 import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LinearGradient } from "expo-linear-gradient";
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withTiming,
-  withRepeat,
-  withSequence,
-  Easing,
-  interpolate,
-  runOnJS,
-  cancelAnimation,
-} from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { ProgressRing } from "@/components/ProgressRing";
 import { useTransfer } from "@/context/TransferContext";
 import { formatFileSize, generateId } from "@/lib/utils";
+import { useSharedValue, withTiming, Easing as REasing } from "react-native-reanimated";
 
 export default function TransferScreen() {
   const insets = useSafeAreaInsets();
-  const { selectedFiles, connectedDevice, addTransferRecord, clearFiles, setConnectedDevice } = useTransfer();
+  const { selectedFiles, connectedDevice, addTransferRecord, clearFiles } = useTransfer();
 
   const webTopInset = Platform.OS === "web" ? 67 : 0;
   const webBottomInset = Platform.OS === "web" ? 34 : 0;
@@ -39,7 +30,8 @@ export default function TransferScreen() {
   const [timeLeft, setTimeLeft] = useState("Calculating...");
   const startTime = useRef(Date.now());
   const intervalRef = useRef<ReturnType<typeof setInterval>>();
-  const pulseAnim = useSharedValue(0);
+
+  const pulseAnim = useRef(new Animated.Value(0)).current;
 
   const totalSize = selectedFiles.length > 0
     ? selectedFiles.reduce((sum, f) => sum + f.size, 0)
@@ -48,19 +40,17 @@ export default function TransferScreen() {
   const isSending = selectedFiles.length > 0;
 
   useEffect(() => {
-    pulseAnim.value = withRepeat(
-      withSequence(
-        withTiming(1, { duration: 1000, easing: Easing.inOut(Easing.ease) }),
-        withTiming(0, { duration: 1000, easing: Easing.inOut(Easing.ease) })
-      ),
-      -1,
-      false
-    );
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, { toValue: 1, duration: 1100, useNativeDriver: false }),
+        Animated.timing(pulseAnim, { toValue: 0, duration: 1100, useNativeDriver: false }),
+      ])
+    ).start();
 
     const duration = 4000 + Math.random() * 3000;
     progress.value = withTiming(1, {
       duration,
-      easing: Easing.bezier(0.25, 0.1, 0.25, 1),
+      easing: REasing.bezier(0.25, 0.1, 0.25, 1),
     });
 
     intervalRef.current = setInterval(() => {
@@ -76,7 +66,7 @@ export default function TransferScreen() {
       const remaining = elapsed / currentProgress - elapsed;
       if (currentProgress > 0.05) {
         const secs = Math.max(0, Math.ceil(remaining / 1000));
-        setTimeLeft(secs > 0 ? `${secs}s remaining` : "Almost done...");
+        setTimeLeft(secs > 0 ? `${secs}s left` : "Almost done...");
       }
 
       if (currentProgress >= 1) {
@@ -99,87 +89,83 @@ export default function TransferScreen() {
 
         setTimeout(() => {
           router.replace("/success");
-        }, 500);
+        }, 400);
       }
     }, 50);
 
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
-      cancelAnimation(pulseAnim);
     };
   }, []);
 
-  const pulseStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(pulseAnim.value, [0, 1], [0.08, 0.2]),
-    transform: [{ scale: interpolate(pulseAnim.value, [0, 1], [0.9, 1.1]) }],
-  }));
+  const pulseOpacity = pulseAnim.interpolate({ inputRange: [0, 1], outputRange: [0.04, 0.12] });
+  const pulseScale = pulseAnim.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1.12] });
 
   return (
-    <LinearGradient
-      colors={[Colors.gradient.start, "#0B1128", Colors.gradient.end]}
-      style={styles.container}
-    >
+    <View style={[styles.container, { backgroundColor: Colors.surfaceDim }]}>
       <View
         style={[
           styles.content,
           {
-            paddingTop: insets.top + webTopInset + 24,
+            paddingTop: insets.top + webTopInset + 20,
             paddingBottom: insets.bottom + webBottomInset + 24,
           },
         ]}
       >
-        <Text style={styles.headerText}>
-          {isSending ? "Sending" : "Receiving"}
-        </Text>
-        <Text style={styles.deviceText}>
-          {connectedDevice || "Nearby Device"}
-        </Text>
+        <View style={styles.headerChip}>
+          <MaterialCommunityIcons
+            name={isSending ? "arrow-up-circle" : "arrow-down-circle"}
+            size={20}
+            color={Colors.primary}
+          />
+          <Text style={styles.headerLabel}>{isSending ? "Sending to" : "Receiving from"}</Text>
+        </View>
+        <Text style={styles.deviceText}>{connectedDevice || "Nearby Device"}</Text>
 
         <View style={styles.center}>
-          <Animated.View style={[styles.glowBg, pulseStyle]} />
+          <Animated.View
+            style={[
+              styles.glowBg,
+              { opacity: pulseOpacity, transform: [{ scale: pulseScale }] },
+            ]}
+          />
 
-          <ProgressRing progress={progress} size={220} strokeWidth={8}>
+          <ProgressRing progress={progress} size={230} strokeWidth={10} color={Colors.primary}>
             <Text style={styles.percentText}>{percent}%</Text>
-            <Text style={styles.speedText}>{speed}</Text>
+            <Text style={styles.speedLabel}>{speed}</Text>
           </ProgressRing>
         </View>
 
-        <View style={styles.stats}>
-          <View style={styles.statItem}>
+        <View style={styles.statsCard}>
+          <View style={styles.statCol}>
             <Ionicons name="speedometer-outline" size={20} color={Colors.primary} />
-            <View>
-              <Text style={styles.statLabel}>Speed</Text>
-              <Text style={styles.statValue}>{speed}</Text>
-            </View>
+            <Text style={styles.statValue}>{speed}</Text>
+            <Text style={styles.statLabel}>Speed</Text>
           </View>
 
           <View style={styles.statDivider} />
 
-          <View style={styles.statItem}>
-            <Ionicons name="time-outline" size={20} color={Colors.primary} />
-            <View>
-              <Text style={styles.statLabel}>Time Left</Text>
-              <Text style={styles.statValue}>{timeLeft}</Text>
-            </View>
+          <View style={styles.statCol}>
+            <Ionicons name="hourglass-outline" size={20} color={Colors.primary} />
+            <Text style={styles.statValue}>{timeLeft}</Text>
+            <Text style={styles.statLabel}>Remaining</Text>
           </View>
 
           <View style={styles.statDivider} />
 
-          <View style={styles.statItem}>
+          <View style={styles.statCol}>
             <Ionicons name="document-outline" size={20} color={Colors.primary} />
-            <View>
-              <Text style={styles.statLabel}>Size</Text>
-              <Text style={styles.statValue}>{formatFileSize(totalSize)}</Text>
-            </View>
+            <Text style={styles.statValue}>{formatFileSize(totalSize)}</Text>
+            <Text style={styles.statLabel}>Total</Text>
           </View>
         </View>
 
-        <View style={styles.securityBadge}>
+        <View style={styles.securityChip}>
           <Ionicons name="lock-closed" size={14} color={Colors.success} />
-          <Text style={styles.securityText}>End-to-end encrypted transfer</Text>
+          <Text style={styles.securityText}>End-to-end encrypted</Text>
         </View>
       </View>
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -192,16 +178,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     alignItems: "center",
   },
-  headerText: {
-    fontFamily: "SpaceGrotesk_600SemiBold",
-    fontSize: 16,
-    color: Colors.textSecondary,
-    marginBottom: 4,
+  headerChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: Colors.surfaceContainerHigh,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    marginBottom: 8,
+  },
+  headerLabel: {
+    fontFamily: "SpaceGrotesk_500Medium",
+    fontSize: 14,
+    color: Colors.onSurfaceVariant,
   },
   deviceText: {
     fontFamily: "SpaceGrotesk_700Bold",
     fontSize: 22,
-    color: Colors.text,
+    color: Colors.onSurface,
   },
   center: {
     flex: 1,
@@ -210,67 +205,65 @@ const styles = StyleSheet.create({
   },
   glowBg: {
     position: "absolute",
-    width: 300,
-    height: 300,
-    borderRadius: 150,
-    backgroundColor: Colors.primary,
+    width: 320,
+    height: 320,
+    borderRadius: 160,
+    backgroundColor: Colors.primaryContainer,
   },
   percentText: {
     fontFamily: "SpaceGrotesk_700Bold",
     fontSize: 48,
-    color: Colors.text,
+    color: Colors.onSurface,
   },
-  speedText: {
+  speedLabel: {
     fontFamily: "SpaceGrotesk_400Regular",
     fontSize: 14,
-    color: Colors.textSecondary,
-    marginTop: 4,
+    color: Colors.onSurfaceVariant,
+    marginTop: 2,
   },
-  stats: {
+  statsCard: {
     flexDirection: "row",
-    backgroundColor: Colors.surface,
-    borderRadius: 20,
-    padding: 20,
+    backgroundColor: Colors.surfaceContainer,
+    borderRadius: 24,
+    paddingVertical: 18,
+    paddingHorizontal: 12,
     width: "100%",
     alignItems: "center",
-    justifyContent: "space-between",
-    borderWidth: 1,
-    borderColor: Colors.border,
+    justifyContent: "space-around",
     marginBottom: 16,
   },
-  statItem: {
+  statCol: {
     flex: 1,
-    flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 4,
   },
   statDivider: {
     width: 1,
-    height: 36,
-    backgroundColor: Colors.border,
-    marginHorizontal: 4,
-  },
-  statLabel: {
-    fontFamily: "SpaceGrotesk_400Regular",
-    fontSize: 11,
-    color: Colors.textMuted,
+    height: 40,
+    backgroundColor: Colors.outlineVariant,
   },
   statValue: {
     fontFamily: "SpaceGrotesk_600SemiBold",
     fontSize: 13,
-    color: Colors.text,
+    color: Colors.onSurface,
+    textAlign: "center",
   },
-  securityBadge: {
+  statLabel: {
+    fontFamily: "SpaceGrotesk_400Regular",
+    fontSize: 11,
+    color: Colors.outline,
+  },
+  securityChip: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "rgba(0, 230, 118, 0.1)",
+    backgroundColor: Colors.successContainer,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 20,
   },
   securityText: {
-    fontFamily: "SpaceGrotesk_400Regular",
+    fontFamily: "SpaceGrotesk_500Medium",
     fontSize: 12,
     color: Colors.success,
   },
